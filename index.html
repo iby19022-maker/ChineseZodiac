@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>갑자띠 - 띠·연도·60갑자 조회</title>
+
+  <!-- PWA 설정 연결 -->
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#1E3056" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+
+  <style>
+    :root {
+      --bg: #F8F7F4;
+      --card: #FFFFFF;
+      --navy: #1E3056;
+      --navy-light: #EAEFF7;
+      --text: #1F2430;
+      --muted: #6B7280;
+      --border: #E5E7EB;
+      --warm: #FDF5E9;
+      --warm-border: #F2DEC0;
+      --radius: 16px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+      background: #E9E7E1;
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 440px;
+      min-height: 100vh;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      box-shadow: 0 0 24px rgba(0, 0, 0, 0.08);
+    }
+
+    /* 상단 헤더 */
+    header {
+      padding: 16px 18px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: var(--navy);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+    }
+
+    .brand-title { font-size: 19px; font-weight: 800; letter-spacing: -0.3px; }
+    .brand-sub { font-size: 11px; color: var(--muted); }
+
+    /* 본문 */
+    main {
+      flex: 1;
+      padding: 0 16px 90px;
+      overflow-y: auto;
+    }
+
+    /* 검색창 */
+    .search-box {
+      display: flex;
+      align-items: center;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 12px;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .search-box input {
+      flex: 1;
+      border: none;
+      outline: none;
+      font-size: 14px;
+      background: transparent;
+      color: var(--text);
+    }
+
+    .icon-btn {
+      border: none;
+      background: none;
+      font-size: 18px;
+      cursor: pointer;
+      color: var(--muted);
+      padding: 2px 4px;
+    }
+
+    /* 모드 전환 탭 */
+    .segment-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--navy-light);
+      padding: 4px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+
+    .segment-tabs button {
+      border: none;
+      padding: 9px 12px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      background: transparent;
+      color: var(--muted);
+      transition: 0.2s;
+    }
+
+    .segment-tabs button.active {
+      background: var(--navy);
+      color: #FFFFFF;
+    }
+
+    /* 올해의 띠 배너 */
+    .year-banner {
+      background: var(--warm);
+      border: 1px solid var(--warm-border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+      cursor: pointer;
+    }
+
+    .year-banner .label { font-size: 12px; color: #9A6B2F; font-weight: 600; margin-bottom: 4px; }
+    .year-banner .headline { font-size: 17px; font-weight: 800; color: var(--text); margin-bottom: 4px; }
+    .year-banner .headline span { color: #C0392B; }
+    .year-banner .desc { font-size: 12px; color: var(--muted); }
+    .year-banner .emoji { font-size: 42px; }
+
+    /* 섹션 타이틀 */
+    .section-title {
+      font-size: 14px;
+      font-weight: 700;
+      margin: 14px 0 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* 12지 그리드 */
+    .zodiac-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .zodiac-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 4px;
+      text-align: center;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .zodiac-card.selected {
+      border-color: var(--navy);
+      background: var(--navy-light);
+      box-shadow: 0 2px 6px rgba(30, 48, 86, 0.12);
+    }
+
+    .zodiac-card .emoji { font-size: 26px; display: block; margin-bottom: 3px; }
+    .zodiac-card .name { font-size: 13px; font-weight: 700; }
+    .zodiac-card .hanja { font-size: 11px; color: var(--muted); }
+
+    /* 천간 색상 필터 */
+    .filter-scroll {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      scrollbar-width: none;
+    }
+
+    .filter-scroll::-webkit-scrollbar { display: none; }
+
+    .chip {
+      white-space: nowrap;
+      border: 1px solid var(--border);
+      background: var(--card);
+      border-radius: 999px;
+      padding: 7px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      color: var(--text);
+    }
+
+    .chip.active {
+      border-color: var(--navy);
+      background: var(--navy);
+      color: #FFFFFF;
+    }
+
+    .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; border: 1px solid rgba(0,0,0,0.12); }
+
+    /* 갑자년생 바로보기 배너 */
+    .quick-banner {
+      background: var(--warm);
+      border: 1px solid var(--warm-border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin: 12px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      font-size: 13px;
+    }
+
+    /* 연도 입력 카드 */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+
+    .year-input-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .year-input-row input {
+      flex: 1;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    .btn-primary {
+      background: var(--navy);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 0 18px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* 결과 카드 */
+    .result-card {
+      background: var(--card);
+      border: 2px solid var(--navy);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-top: 12px;
+    }
+
+    .result-badge {
+      display: inline-block;
+      background: var(--navy-light);
+      color: var(--navy);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+    }
+
+    .result-title { font-size: 20px; font-weight: 800; margin-bottom: 6px; }
+    .result-sub { font-size: 13px; color: var(--muted); margin-bottom: 10px; }
+
+    .year-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .year-pill {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .notice-text {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 10px;
+      line-height: 1.45;
+      border-top: 1px dashed var(--border);
+      padding-top: 8px;
+    }
+
+    /* 60갑자 도감 그리드 */
+    .gapja-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .gapja-item {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 6px;
+      text-align: center;
+      cursor: pointer;
+    }
+
+    .gapja-item.highlight {
+      border-color: #C0842A;
+      background: var(--warm);
+    }
+
+    .gapja-item .num { font-size: 10px; color: var(--muted); }
+    .gapja-item .ko { font-size: 14px; font-weight: 800; margin: 2px 0; }
+    .gapja-item .hj { font-size: 11px; color: var(--muted); }
+
+    /* 가족 저장 리스트 */
+    .family-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 8px;
+    }
+
+    .btn-del {
+      border: none;
+      background: #FEE2E2;
+      color: #B91C1C;
+      border-radius: 8px;
+      padding: 5px 9px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    /* 하단 탭 바 */
+    nav.bottom-nav {
+      position: fixed;
+      bottom: 0;
+      width: 100%;
+      max-width: 440px;
+      background: #FFFFFF;
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 8px 0 12px;
+      z-index: 30;
+    }
+
+    nav.bottom-nav button {
+      border: none;
+      background: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      font-size: 11px;
+      color: var(--muted);
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    nav.bottom-nav button.active { color: var(--navy); }
+    nav.bottom-nav button span.nav-icon { font-size: 20px; }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 상단 헤더 -->
+    <header>
+      <div class="brand">
+        <div class="brand-icon">🧭</div>
+        <div>
+          <div class="brand-title">갑자띠</div>
+          <div class="brand-sub">띠 · 연도 · 60갑자 조회</div>
+        </div>
+      </div>
+      <button class="icon-btn" onclick="focusSearch()" title="검색">🔍</button>
+    </header>
+
+    <main>
+      <!-- 통합 검색 -->
+      <div class="search-box">
+        <span>🔍</span>
+        <input id="searchInput" type="text" placeholder="띠, 연도, 갑자 검색 (예: 청룡띠, 1984, 갑자년)" onkeydown="if(event.key==='Enter') runSearch()" />
+        <button class="icon-btn" onclick="startVoice()" title="음성 검색">🎤</button>
+      </div>
+
+      <!-- [탭 1] 홈 -->
+      <section id="tab-home">
+        <div class="segment-tabs">
+          <button id="modeZodiacBtn" class="active" onclick="setMode('zodiac')">띠로 찾기</button>
+          <button id="modeYearBtn" onclick="setMode('year')">연도로 찾기</button>
+        </div>
+
+        <!-- 올해의 띠 배너 -->
+        <div class="year-banner" onclick="showYearResult(CURRENT_YEAR)">
+          <div>
+            <div class="label">올해의 띠와 간지</div>
+            <div class="headline" id="thisYearHeadline">2026년은 <span>병오년(丙午年)</span> 붉은 말띠</div>
+            <div class="desc">눌러서 출생연도·나이 자세히 보기 ›</div>
+          </div>
+          <div class="emoji">🐎</div>
+        </div>
+
+        <!-- 모드 A: 띠로 찾기 -->
+        <div id="panel-zodiac">
+          <div class="section-title">
+            <span>띠(12지)로 바로 찾기</span>
+          </div>
+          <div class="zodiac-grid" id="zodiacGrid"></div>
+
+          <div class="section-title">
+            <span>천간(10간) · 색상 필터</span>
+          </div>
+          <div class="filter-scroll" id="stemFilters"></div>
+
+          <div class="quick-banner" onclick="showYearResult(1984)">
+            <div><strong>‘갑자년생’이 언제였지?</strong><br /><span style="color:var(--muted);font-size:12px;">60갑자의 첫 해 · 대표 연도 모아보기</span></div>
+            <span>›</span>
+          </div>
+        </div>
+
+        <!-- 모드 B: 연도로 찾기 -->
+        <div id="panel-year" class="hidden">
+          <div class="card">
+            <div style="font-size:14px;font-weight:700;">출생연도 입력</div>
+            <div style="font-size:12px;color:var(--muted);margin-top:2px;">태어난 연도를 입력하면 60갑자와 띠를 바로 알려드려요.</div>
+            <div class="year-input-row">
+              <input id="yearInput" type="number" inputmode="numeric" placeholder="예: 1984" min="1" max="3000" onkeydown="if(event.key==='Enter') searchByYearInput()" />
+              <button class="btn-primary" onclick="searchByYearInput()">조회</button>
+            </div>
+            <div class="year-pills" style="margin-top:12px;">
+              <button class="chip" onclick="showYearResult(1960)">1960</button>
+              <button class="chip" onclick="showYearResult(1972)">1972</button>
+              <button class="chip" onclick="showYearResult(1984)">1984</button>
+              <button class="chip" onclick="showYearResult(1996)">1996</button>
+              <button class="chip" onclick="showYearResult(2020)">2020</button>
+              <button class="chip" onclick="showYearResult(2026)">2026</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 결과 카드 영역 -->
+        <div id="resultArea"></div>
+      </section>
+
+      <!-- [탭 2] 60갑자 도감 -->
+      <section id="tab-book" class="hidden">
+        <div class="section-title">
+          <span>60갑자 전체 도감 (1번 갑자 ~ 60번 계해)</span>
+        </div>
+        <div class="gapja-grid" id="gapjaGrid"></div>
+      </section>
+
+      <!-- [탭 3] 가족·지인 저장 -->
+      <section id="tab-family" class="hidden">
+        <div class="card">
+          <div style="font-size:14px;font-weight:700;margin-bottom:8px;">가족·지인 추가하기</div>
+          <div style="display:flex;gap:6px;margin-bottom:8px;">
+            <input id="famName" type="text" placeholder="이름/호칭 (예: 어머니)" style="flex:1;padding:10px;border:1px solid var(--border);border-radius:10px;" />
+            <input id="famYear" type="number" inputmode="numeric" placeholder="출생연도" style="width:105px;padding:10px;border:1px solid var(--border);border-radius:10px;" />
+          </div>
+          <button class="btn-primary" style="width:100%;padding:11px;" onclick="addFamilyMember()">저장하기</button>
+        </div>
+        <div id="familyList"></div>
+      </section>
+
+      <!-- [탭 4] 안내 -->
+      <section id="tab-info" class="hidden">
+        <div class="card">
+          <div style="font-size:16px;font-weight:800;margin-bottom:8px;">갑자띠 이용 안내</div>
+          <p style="font-size:13px;color:var(--muted);line-height:1.6;">
+            • <strong>60갑자</strong>는 10간(갑·을·병·정·무·기·경·신·임·계)과 12지(자·축·인·묘·진·사·오·미·신·유·술·해)를 조합해 60년마다 반복되는 전통 연도 표기법입니다.<br /><br />
+            • <strong>갑자년(甲子年)</strong>은 60갑자의 첫 번째 해(예: 1924, 1984, 2044년 등)로, 12지의 첫 띠인 자년(쥐띠)과 구분해 확인하실 수 있습니다.<br /><br />
+            • 전통 명리 기준에서는 양력 1월 1일이 아닌 <strong>입춘(2월 4일 전후)</strong> 또는 음력 <strong>설날</strong>을 해의 경계로 보기도 하므로, 1~2월생은 해당 기준을 함께 참고하세요.
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <!-- 하단 네비게이션 -->
+    <nav class="bottom-nav">
+      <button id="nav-home" class="active" onclick="switchTab('home')">
+        <span class="nav-icon">🏠</span><span>홈</span>
+      </button>
+      <button id="nav-book" onclick="switchTab('book')">
+        <span class="nav-icon">📖</span><span>60갑자 도감</span>
+      </button>
+      <button id="nav-family" onclick="switchTab('family')">
+        <span class="nav-icon">👨‍👩‍👧</span><span>가족·지인</span>
+      </button>
+      <button id="nav-info" onclick="switchTab('info')">
+        <span class="nav-icon">⋯</span><span>안내</span>
+      </button>
+    </nav>
+  </div>
+
+  <script>
+    const CURRENT_YEAR = new Date().getFullYear();
+
+    // 천간 (10간)
+    const STEMS = [
+      { ko: "갑", hj: "甲", color: "청", colorName: "푸른", hex: "#2563EB", element: "목(木)" },
+      { ko: "을", hj: "乙", color: "청", colorName: "푸른", hex: "#2563EB", element: "목(木)" },
+      { ko: "병", hj: "丙", color: "적", colorName: "붉은", hex: "#DC2626", element: "화(火)" },
+      { ko: "정", hj: "丁", color: "적", colorName: "붉은", hex: "#DC2626", element: "화(火)" },
+      { ko: "무", hj: "戊", color: "황", colorName: "누런", hex: "#D97706", element: "토(土)" },
+      { ko: "기", hj: "己", color: "황", colorName: "누런", hex: "#D97706", element: "토(土)" },
+      { ko: "경", hj: "庚", color: "백", colorName: "하얀", hex: "#E5E7EB", element: "금(金)" },
+      { ko: "신", hj: "辛", color: "백", colorName: "하얀", hex: "#E5E7EB", element: "금(金)" },
+      { ko: "임", hj: "壬", color: "흑", colorName: "검은", hex: "#111827", element: "수(水)" },
+      { ko: "계", hj: "癸", color: "흑", colorName: "검은", hex: "#111827", element: "수(水)" }
+    ];
+
+    // 지지 (12지)
+    const BRANCHES = [
+      { ko: "자", hj: "子", animal: "쥐", emoji: "🐭" },
+      { ko: "축", hj: "丑", animal: "소", emoji: "🐮" },
+      { ko: "인", hj: "寅", animal: "호랑이", emoji: "🐯" },
+      { ko: "묘", hj: "卯", animal: "토끼", emoji: "🐰" },
+      { ko: "진", hj: "辰", animal: "용", emoji: "🐲" },
+      { ko: "사", hj: "巳", animal: "뱀", emoji: "🐍" },
+      { ko: "오", hj: "午", animal: "말", emoji: "🐴" },
+      { ko: "미", hj: "未", animal: "양", emoji: "🐑" },
+      { ko: "신", hj: "申", animal: "원숭이", emoji: "🐵" },
+      { ko: "유", hj: "酉", animal: "닭", emoji: "🐔" },
+      { ko: "술", hj: "戌", animal: "개", emoji: "🐶" },
+      { ko: "해", hj: "亥", animal: "돼지", emoji: "🐷" }
+    ];
+
+    let selectedBranch = 0; // 기본: 자(쥐)
+    let selectedColor = "ALL"; // ALL, 청, 적, 황, 백, 흑
+
+    function getGapjaByYear(year) {
+      const sIdx = ((year - 4) % 10 + 10) % 10;
+      const bIdx = ((year - 4) % 12 + 12) % 12;
+      const cycleIdx = ((year - 4) % 60 + 60) % 60;
+      return {
+        year,
+        sIdx,
+        bIdx,
+        cycleNo: cycleIdx + 1,
+        stem: STEMS[sIdx],
+        branch: BRANCHES[bIdx],
+        koName: STEMS[sIdx].ko + BRANCHES[bIdx].ko + "년",
+        hjName: STEMS[sIdx].hj + BRANCHES[bIdx].hj + "年",
+        nickname: `${STEMS[sIdx].colorName} ${BRANCHES[bIdx].animal}띠`
+      };
+    }
+
+    function init() {
+      const cur = getGapjaByYear(CURRENT_YEAR);
+      document.getElementById("thisYearHeadline").innerHTML =
+        `${cur.year}년은 <span>${cur.koName}(${cur.hjName})</span> ${cur.nickname}`;
+
+      renderZodiacGrid();
+      renderStemFilters();
+      renderGapjaBook();
+      renderFamily();
+    }
+
+    function renderZodiacGrid() {
+      const grid = document.getElementById("zodiacGrid");
+      grid.innerHTML = BRANCHES.map((b, idx) => `
+        <div class="zodiac-card ${idx === selectedBranch ? "selected" : ""}" onclick="selectBranch(${idx})">
+          <span class="emoji">${b.emoji}</span>
+          <div class="name">${b.animal}</div>
+          <div class="hanja">(${b.ko})</div>
+        </div>
+      `).join("");
+    }
+
+    function renderStemFilters() {
+      const filters = [
+        { key: "ALL", label: "전체", hex: "" },
+        { key: "청", label: "갑·을 (청색)", hex: "#2563EB" },
+        { key: "적", label: "병·정 (적색)", hex: "#DC2626" },
+        { key: "황", label: "무·기 (황색)", hex: "#D97706" },
+        { key: "백", label: "경·신 (백색)", hex: "#FFFFFF" },
+        { key: "흑", label: "임·계 (흑색)", hex: "#111827" }
+      ];
+      document.getElementById("stemFilters").innerHTML = filters.map(f => `
+        <button class="chip ${selectedColor === f.key ? "active" : ""}" onclick="selectColor('${f.key}')">
+          ${f.hex ? `<span class="dot" style="background:${f.hex}"></span>` : ""}
+          ${f.label}
+        </button>
+      `).join("");
+    }
+
+    function selectBranch(idx) {
+      selectedBranch = idx;
+      renderZodiacGrid();
+      showZodiacResult(selectedBranch, selectedColor);
+    }
+
+    function selectColor(color) {
+      selectedColor = color;
+      renderStemFilters();
+      showZodiacResult(selectedBranch, selectedColor);
+    }
+
+    function showZodiacResult(bIdx, colorKey) {
+      const b = BRANCHES[bIdx];
+      const matches = [];
+      for (let y = 1924; y <= 2043; y++) {
+        const g = getGapjaByYear(y);
+        if (g.bIdx === bIdx && (colorKey === "ALL" || g.stem.color === colorKey)) {
+          matches.push(g);
+        }
+      }
+      const isGapja = matches.some(m => m.koName === "갑자년");
+      const titleText = colorKey === "ALL"
+        ? `${b.emoji} ${b.animal}띠 (${b.ko}·${b.hj})`
+        : `${b.emoji} ${colorKey}색 ${b.animal}띠`;
+
+      document.getElementById("resultArea").innerHTML = `
+        <div class="result-card">
+          ${isGapja ? `<span class="result-badge">★ 갑자년(甲子年) 포함</span>` : `<span class="result-badge">12지 출생연도 조회</span>`}
+          <div class="result-title">${titleText}</div>
+          <div class="result-sub">해당하는 최근 출생연도 (1924~2043년 기준)</div>
+          <div class="year-pills">
+            ${matches.map(m => `
+              <button class="year-pill" style="cursor:pointer" onclick="showYearResult(${m.year})">
+                ${m.year}년 (${m.koName})
+              </button>
+            `).join("")}
+          </div>
+          <div class="notice-text">
+            ※ 전통 명리에서는 양력 1월 1일이 아닌 입춘(2월 4일 전후) 또는 음력 설날을 기준으로 해를 바꾸어 보기도 합니다.
+          </div>
+        </div>
+      `;
+      document.getElementById("resultArea").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    function showYearResult(year) {
+      year = Number(year);
+      if (!year || year < 1) return;
+      const g = getGapjaByYear(year);
+      const age = CURRENT_YEAR - year;
+      const sameYears = [year - 60, year, year + 60].filter(y => y > 0);
+      const isGapjaYear = g.cycleNo === 1;
+
+      document.getElementById("resultArea").innerHTML = `
+        <div class="result-card">
+          <span class="result-badge">${isGapjaYear ? "★ 60갑자 첫 번째 해 · 갑자년생!" : `60갑자 중 ${g.cycleNo}번째 해`}</span>
+          <div class="result-title">${g.branch.emoji} ${g.year}년 · ${g.koName}(${g.hjName})</div>
+          <div class="result-sub">${g.nickname} · 오행: ${g.stem.element} · 연 나이: ${age >= 0 ? age + "세" : "미래 연도"}</div>
+          <div style="font-size:12px;font-weight:700;margin-top:8px;">같은 60갑자(60년 주기) 연도</div>
+          <div class="year-pills">
+            ${sameYears.map(y => `<span class="year-pill">${y}년</span>`).join("")}
+          </div>
+          <div class="notice-text">
+            ※ 양력 1월 1일 기준 결과입니다. 1~2월생은 입춘(2월 4일 전후) 또는 설날 기준에 따라 전년 띠로 보기도 합니다.
+          </div>
+        </div>
+      `;
+      document.getElementById("resultArea").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    function searchByYearInput() {
+      const val = document.getElementById("yearInput").value.trim();
+      if (!val) return;
+      showYearResult(Number(val));
+    }
+
+    function setMode(mode) {
+      const isZodiac = mode === "zodiac";
+      document.getElementById("modeZodiacBtn").classList.toggle("active", isZodiac);
+      document.getElementById("modeYearBtn").classList.toggle("active", !isZodiac);
+      document.getElementById("panel-zodiac").classList.toggle("hidden", !isZodiac);
+      document.getElementById("panel-year").classList.toggle("hidden", isZodiac);
+    }
+
+    function switchTab(tab) {
+      ["home", "book", "family", "info"].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle("hidden", t !== tab);
+        document.getElementById(`nav-${t}`).classList.toggle("active", t === tab);
+      });
+    }
+
+    function focusSearch() {
+      document.getElementById("searchInput").focus();
+    }
+
+    function runSearch() {
+      const q = document.getElementById("searchInput").value.trim();
+      if (!q) return;
+      switchTab("home");
+
+      // 숫자 연도 검색
+      const yearMatch = q.match(/\d{3,4}/);
+      if (yearMatch) {
+        showYearResult(Number(yearMatch[0]));
+        return;
+      }
+
+      // 60갑자 직접 검색 (예: 갑자, 병오년)
+      const cleaned = q.replace(/년생|년|띠/g, "");
+      if (cleaned.length === 2) {
+        for (let i = 0; i < 60; i++) {
+          const g = getGapjaByYear(1984 + i);
+          if (g.stem.ko + g.branch.ko === cleaned) {
+            showYearResult(g.year);
+            return;
+          }
+        }
+      }
+
+      // 별칭 검색 (예: 청룡, 백말, 흑호 등)
+      let colorKey = "ALL";
+      if (q.includes("청") || q.includes("푸른")) colorKey = "청";
+      else if (q.includes("적") || q.includes("붉은") || q.includes("빨간")) colorKey = "적";
+      else if (q.includes("황") || q.includes("누런") || q.includes("노란")) colorKey = "황";
+      else if (q.includes("백") || q.includes("하얀") || q.includes("흰")) colorKey = "백";
+      else if (q.includes("흑") || q.includes("검은")) colorKey = "흑";
+
+      const bIdx = BRANCHES.findIndex(b => q.includes(b.animal) || q.includes(b.ko));
+      if (bIdx !== -1) {
+        selectedBranch = bIdx;
+        selectedColor = colorKey;
+        renderZodiacGrid();
+        renderStemFilters();
+        showZodiacResult(bIdx, colorKey);
+      } else {
+        document.getElementById("resultArea").innerHTML = `
+          <div class="card" style="text-align:center;font-size:13px;color:var(--muted);">
+            ‘${q}’에 대한 결과를 찾지 못했습니다.<br/>예: <strong>1984</strong>, <strong>갑자년</strong>, <strong>청룡띠</strong>, <strong>말띠</strong>로 검색해 보세요.
+          </div>
+        `;
+      }
+    }
+
+    function startVoice() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        alert("이 브라우저는 음성 검색을 지원하지 않습니다.");
+        return;
+      }
+      const rec = new SR();
+      rec.lang = "ko-KR";
+      rec.onresult = (e) => {
+        document.getElementById("searchInput").value = e.results[0][0].transcript;
+        runSearch();
+      };
+      rec.start();
+    }
+
+    function renderGapjaBook() {
+      const grid = document.getElementById("gapjaGrid");
+      let html = "";
+      for (let i = 0; i < 60; i++) {
+        const g = getGapjaByYear(1984 + i);
+        html += `
+          <div class="gapja-item ${i === 0 ? "highlight" : ""}" onclick="switchTab('home'); showYearResult(${g.year});">
+            <div class="num">${i + 1}번째</div>
+            <div class="ko">${g.stem.ko}${g.branch.ko}</div>
+            <div class="hj">${g.stem.hj}${g.branch.hj} · ${g.branch.animal}</div>
+          </div>
+        `;
+      }
+      grid.innerHTML = html;
+    }
+
+    function getFamily() {
+      try { return JSON.parse(localStorage.getItem("gapjatti_family") || "[]"); }
+      catch { return []; }
+    }
+
+    function addFamilyMember() {
+      const name = document.getElementById("famName").value.trim();
+      const year = Number(document.getElementById("famYear").value.trim());
+      if (!name || !year) return;
+      const list = getFamily();
+      list.push({ id: Date.now(), name, year });
+      localStorage.setItem("gapjatti_family", JSON.stringify(list));
+      document.getElementById("famName").value = "";
+      document.getElementById("famYear").value = "";
+      renderFamily();
+    }
+
+    function deleteFamilyMember(id) {
+      const list = getFamily().filter(item => item.id !== id);
+      localStorage.setItem("gapjatti_family", JSON.stringify(list));
+      renderFamily();
+    }
+
+    function renderFamily() {
+      const list = getFamily();
+      const el = document.getElementById("familyList");
+      if (!list.length) {
+        el.innerHTML = `<div class="card" style="text-align:center;font-size:13px;color:var(--muted);">저장된 가족·지인이 없습니다.</div>`;
+        return;
+      }
+      el.innerHTML = list.map(item => {
+        const g = getGapjaByYear(item.year);
+        return `
+          <div class="family-item">
+            <div>
+              <div style="font-size:14px;font-weight:700;">${g.branch.emoji} ${item.name} (${item.year}년)</div>
+              <div style="font-size:12px;color:var(--muted);">${g.koName}(${g.hjName}) · ${g.nickname}</div>
+            </div>
+            <button class="btn-del" onclick="deleteFamilyMember(${item.id})">삭제</button>
+          </div>
+        `;
+      }).join("");
+    }
+
+    // 서비스 워커 등록
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./service-worker.js").catch(() => {});
+      });
+    }
+
+    init();
+  </script>
+</body>
+</html>
